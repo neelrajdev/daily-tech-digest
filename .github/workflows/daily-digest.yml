@@ -1,0 +1,94 @@
+name: Daily Tech Digest
+
+on:
+  schedule:
+    # 02:30 UTC = 08:00 AM IST daily.
+    # Examples:
+    #   07:00 AM IST -> '30 1 * * *'
+    #   09:00 AM IST -> '30 3 * * *'
+    #   08:00 AM UTC -> '0 8 * * *'
+    #   Weekdays only at 08:00 AM IST -> '30 2 * * 1-5'
+    - cron: '30 2 * * *'
+
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Preview digest in logs without updating state or sending alerts'
+        required: false
+        type: boolean
+        default: false
+      only:
+        description: 'Which section(s) to run'
+        required: false
+        type: choice
+        default: 'all'
+        options:
+          - all
+          - briefing
+          - hn
+          - rss
+          - github
+          - arxiv
+          - releases
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: daily-tech-digest
+  cancel-in-progress: false
+
+jobs:
+  digest:
+    name: Build & deliver digest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Generate and deliver digest
+        env:
+          # Built-in GitHub Actions context
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          # Workflow dispatch inputs passed safely via env
+          DRY_RUN: ${{ inputs.dry_run || false }}
+          ONLY_SECTION: ${{ inputs.only || 'all' }}
+          # Optional notification & summarizer secrets (missing ones are skipped)
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_SERVER: ${{ secrets.NTFY_SERVER }}
+          NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          args=(--config config.toml --only "$ONLY_SECTION")
+          if [ "$DRY_RUN" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          python -m src.main "${args[@]}"
+
+      - name: Commit updated state and digest archive
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state digests
+          if git diff --cached --quiet; then
+            echo "No state or digest changes to commit."
+            exit 0
+          fi
+          git commit -m "chore: update daily digest state ($(date -u +%Y-%m-%d))"
+          git push
