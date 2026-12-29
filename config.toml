@@ -1,113 +1,177 @@
 # =============================================================================
-# Daily Tech Digest Configuration
-# Edit this file to customize your anti-doomscroll briefing, arXiv watcher,
-# tool changelog tracker, and delivery channels.
+# Daily Tech Digest v2 Configuration
+# Authoritative, readable tech news + AI editor + rich Discord embeds + audio
 # =============================================================================
 
 [general]
 title = "Daily Tech Digest"
-# Timezone offset label shown in headers (GitHub Actions cron itself uses UTC).
-# 8:00 AM IST = 30 2 * * * in .github/workflows/daily-digest.yml
 timezone = "Asia/Kolkata"
-# Drop seen IDs older than this so state/seen.json stays small forever.
 state_retention_days = 45
-# Relative paths from repository root.
 state_path = "state/seen.json"
 archive_dir = "digests"
 save_archive = true
-# Maximum words-per-minute assumed for estimated reading time.
 reading_wpm = 200
+# Flip to true for zero-rumor "Primary Source Only" mode (only tier = "official").
+official_only = false
+# Automatic mode switching: "auto" runs Sunday Deep Read + Weekly Recap on Sundays.
+mode = "auto"
 
 # -----------------------------------------------------------------------------
-# 1. Single Morning Briefing — Hacker News
+# Signal vs. Noise — Smart Relevance & Domain Filtering
 # -----------------------------------------------------------------------------
-[hacker_news]
-enabled = true
-max_items = 5
-min_score = 100
-# Number of top story IDs to scan before filtering & deduplicating.
-scan_limit = 40
-# Optional keyword filters (case-insensitive substring match on title).
-# Leave include_keywords empty to allow all topics.
-include_keywords = []
-exclude_keywords = [
-    "Show HN: My crypto",
-    "hiring",
-    "Who is hiring",
+[filtering]
+# Stories matching these get boosted in ranking (case-insensitive).
+priority_keywords = [
+    "systems", "backend", "distributed", "database", "compiler", "linux",
+    "kernel", "security", "vulnerability", "CVE", "zero-day", "outage",
+    "postmortem", "DNS", "kubernetes", "docker", "python", "rust", "go",
+    "typescript", "AI", "LLM", "agent", "benchmark", "open source", "GPU",
+    "PyTorch", "internship", "architecture", "cloud", "postgres", "sqlite",
 ]
+# Drop noisy/promo/paywalled domains before summarizing.
+blocked_domains = [
+    "bloomberg.com", "wsj.com", "ft.com", "economist.com", "barrons.com",
+    "openuncensored.com", "forbes.com", "businessinsider.com",
+]
+# Drop clickbait or promo titles matching these substrings.
+exclude_keywords = [
+    "Who is hiring", "hiring", "paywall", "crypto", "NFT", "memecoin",
+    "discount code", "sponsored", "promo",
+]
+# Minimum word-overlap Jaccard score to cluster headlines across sources.
+corroboration_threshold = 0.45
 
 # -----------------------------------------------------------------------------
-# 2. Single Morning Briefing — Engineering Blogs & RSS/Atom Feeds
+# Real Article Summary Extractor (works even without an AI API key)
+# -----------------------------------------------------------------------------
+[extractor]
+enabled = true
+# Fetch og:description / meta description / first paragraph when RSS summary is empty or junk.
+max_fetches_per_run = 10
+timeout_seconds = 8
+max_bytes = 262144
+
+# -----------------------------------------------------------------------------
+# 1. Vetted Newsrooms & Official Engineering Blogs (RSS / Atom)
+# Tiers: "official" (first-party) | "editorial" (vetted journalism) | "community"
 # -----------------------------------------------------------------------------
 [rss]
 enabled = true
-max_items = 5
-# Skip articles older than this window (prevents flooding on first run).
+max_items = 8
 max_age_hours = 72
-# Cap items from any single feed so one noisy blog doesn't take over.
 max_per_feed = 2
 
+# --- Official / Primary Sources ---
 [[rss.feeds]]
-name = "Julia Evans"
-url = "https://jvns.ca/atom.xml"
+name = "GitHub Blog"
+url = "https://github.blog/feed/"
+tier = "official"
 
 [[rss.feeds]]
 name = "Cloudflare Blog"
 url = "https://blog.cloudflare.com/rss/"
+tier = "official"
 
 [[rss.feeds]]
-name = "GitHub Blog"
-url = "https://github.blog/feed/"
+name = "Rust Blog"
+url = "https://blog.rust-lang.org/feed.xml"
+tier = "official"
+
+[[rss.feeds]]
+name = "Python Insider"
+url = "https://blog.python.org/feeds/posts/default?alt=rss"
+tier = "official"
+
+[[rss.feeds]]
+name = "Julia Evans"
+url = "https://jvns.ca/atom.xml"
+tier = "official"
 
 [[rss.feeds]]
 name = "Martin Fowler"
 url = "https://martinfowler.com/feed.atom"
+tier = "official"
+
+# --- Vetted Editorial Tech News ---
+[[rss.feeds]]
+name = "Ars Technica"
+url = "https://feeds.arstechnica.com/arstechnica/technology-lab"
+tier = "editorial"
 
 [[rss.feeds]]
-name = "Lobsters (Programming)"
-url = "https://lobste.rs/t/programming.rss"
+name = "The Register"
+url = "https://www.theregister.com/headlines.atom"
+tier = "editorial"
+
+[[rss.feeds]]
+name = "BleepingComputer"
+url = "https://www.bleepingcomputer.com/feed/"
+tier = "editorial"
+
+[[rss.feeds]]
+name = "InfoQ"
+url = "https://feed.infoq.com/"
+tier = "editorial"
 
 # -----------------------------------------------------------------------------
-# 3. Single Morning Briefing — Rising GitHub Repos (via GitHub Search API)
+# 2. Hacker News (Community tier + Top Comment Reality Check)
+# -----------------------------------------------------------------------------
+[hacker_news]
+enabled = true
+max_items = 4
+min_score = 150
+scan_limit = 45
+include_keywords = []
+exclude_keywords = ["Who is hiring", "hiring", "Ask HN: Freelancer"]
+# Grab top 1-2 root comments as a quick "BS check" / caveat under each HN story.
+fetch_top_comments = true
+max_comments = 2
+
+# -----------------------------------------------------------------------------
+# 3. Rising GitHub Repos (Official Search API, higher signal threshold)
 # -----------------------------------------------------------------------------
 [github_trending]
 enabled = true
-max_items = 4
+max_items = 3
 lookback_days = 7
-min_stars = 50
-# Filter by programming languages (leave empty [] for all languages).
+min_stars = 150
 languages = ["Python", "TypeScript", "Rust", "Go"]
-# Optional search topics (e.g., ["ai", "devtools", "security"]).
 topics = []
 
 # -----------------------------------------------------------------------------
-# 4. arXiv / Research Watcher
+# 4. Security & CVE Radar (Authoritative CISA Known Exploited Vulnerabilities)
+# -----------------------------------------------------------------------------
+[security]
+enabled = true
+max_items = 3
+max_age_days = 14
+# Prefer vulnerabilities matching your stack; fills remaining slots with latest critical KEVs.
+stack_keywords = [
+    "python", "node", "npm", "docker", "kubernetes", "linux", "kernel",
+    "openssl", "openssh", "git", "nginx", "postgres", "redis", "chrome",
+    "android", "windows", "apache", "curl", "next.js", "react",
+]
+
+# -----------------------------------------------------------------------------
+# 5. arXiv / Research Watcher
 # -----------------------------------------------------------------------------
 [arxiv]
 enabled = true
 max_items = 3
-# arXiv categories: https://arxiv.org/category_taxonomy
 categories = ["cs.AI", "cs.LG", "cs.SE", "cs.CR"]
-# Keywords matched in title/abstract (empty list = all recent papers in categories).
 keywords = ["agent", "compiler", "LLM", "distributed", "security"]
-# How many recent papers to pull from arXiv before local scoring & dedup.
 fetch_limit = 25
-# Optional LLM summary if GEMINI_API_KEY or OPENAI_API_KEY is set in secrets.
-# Without an API key, falls back cleanly to a truncated abstract snippet.
 summarize = true
 summarize_max_items = 3
 
 # -----------------------------------------------------------------------------
-# 5. Tool Changelog Tracker (GitHub Releases)
+# 6. Tool Changelog Tracker (GitHub Releases)
 # -----------------------------------------------------------------------------
 [releases]
 enabled = true
-# Only surface releases published in the last N days on first run / missed runs.
 max_age_days = 7
 include_prereleases = false
-max_items_per_repo = 2
-
-# Add or remove any "owner/repo" you actively learn or build with.
+max_items_per_repo = 1
 repos = [
     "pytorch/pytorch",
     "vercel/next.js",
@@ -118,37 +182,51 @@ repos = [
 ]
 
 # -----------------------------------------------------------------------------
-# 6. Optional LLM Summarizer (used when GEMINI_API_KEY or OPENAI_API_KEY is set)
+# 7. Weekday vs Sunday Deep Read + Weekly Recap
+# -----------------------------------------------------------------------------
+[schedule]
+weekday_top_stories = 5
+sunday_top_stories = 6
+sunday_deep_read = true
+weekly_recap = true
+weekly_recap_days = 7
+weekly_recap_max_items = 5
+
+# -----------------------------------------------------------------------------
+# 8. One-Shot AI News Editor (Gemini or OpenAI-compatible; clean fallback)
+# Add GEMINI_API_KEY (free tier via Google AI Studio) or OPENAI_API_KEY secret.
 # -----------------------------------------------------------------------------
 [summarizer]
-# "auto" tries GEMINI_API_KEY first, then OPENAI_API_KEY, then falls back cleanly.
 provider = "auto"
 gemini_model = "gemini-2.5-flash"
 openai_base_url = "https://api.openai.com/v1"
 openai_model = "gpt-4o-mini"
 max_tokens = 180
+editor_enabled = true
+editor_max_tokens = 2400
 
 # -----------------------------------------------------------------------------
-# 7. Delivery Channels
-# Configure secrets in GitHub Settings -> Secrets and variables -> Actions.
-# Channels with missing secrets are skipped automatically without failing.
+# 9. 2-Minute Morning Audio Brief (free edge-tts MP3 uploaded to Discord)
+# -----------------------------------------------------------------------------
+[audio]
+enabled = true
+voice = "en-US-AndrewNeural"
+max_words = 300
+rate = "+5%"
+filename_prefix = "daily-brief"
+
+# -----------------------------------------------------------------------------
+# 10. Delivery Channels (single Discord webhook — no separate channels needed)
 # -----------------------------------------------------------------------------
 [delivery]
-# Always writes to $GITHUB_STEP_SUMMARY when running in GitHub Actions.
 job_summary = true
-
-# Opens a daily GitHub Issue using the built-in GITHUB_TOKEN (zero extra setup).
 github_issue = true
 github_issue_labels = ["daily-digest"]
 close_previous_issue = true
-
-# Sends to Discord if DISCORD_WEBHOOK_URL secret is set.
 discord = true
-
-# Sends to Telegram if TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID secrets are set.
+discord_embeds = true
+discord_audio = true
 telegram = true
-
-# Sends to ntfy.sh if NTFY_TOPIC secret is set (optional: NTFY_SERVER, NTFY_TOKEN).
 ntfy = true
 ntfy_default_server = "https://ntfy.sh"
 ntfy_priority = "default"

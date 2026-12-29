@@ -170,6 +170,9 @@ def fetch_arxiv_papers(
                 meta=" · ".join(meta_parts),
                 tags=paper["categories"][:3],
                 published=paper["published"],
+                tier="editorial",
+                state_bucket="arxiv",
+                state_key=paper["id"],
             )
         )
         if mark_seen:

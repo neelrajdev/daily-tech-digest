@@ -1,4 +1,4 @@
-"""Tool changelog tracker using the GitHub Releases API."""
+"""Tool changelog tracker using the GitHub Releases API with clean prose notes."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from ..config import ReleasesConfig
 from ..http_client import http_get_json
 from ..models import DigestItem
 from ..state import SeenState
-from ..text_utils import parse_datetime, truncate
+from ..text_utils import clean_markdown_prose, parse_datetime, truncate
 
 GITHUB_RELEASES_URL = "https://api.github.com/repos/{repo}/releases?per_page=5"
 _BREAKING_RE = re.compile(
@@ -97,15 +97,20 @@ def fetch_releases(
             if breaking:
                 meta_parts.append("⚠ breaking changes")
 
+            clean_summary = truncate(clean_markdown_prose(body), 220) if body else ""
+
             selected.append(
                 DigestItem(
                     source="Releases",
                     title=title,
                     url=str(rel.get("html_url") or f"https://github.com/{repo}/releases"),
-                    summary=truncate(body, 170, strip_html=True) if body else "",
+                    summary=clean_summary,
                     meta=" · ".join(meta_parts),
                     breaking=breaking,
                     published=pub_dt.isoformat() if pub_dt else "",
+                    tier="official",
+                    state_bucket="releases",
+                    state_key=state_key,
                 )
             )
             if mark_seen:

@@ -3,11 +3,7 @@ name: Daily Tech Digest
 on:
   schedule:
     # 02:30 UTC = 08:00 AM IST daily.
-    # Examples:
-    #   07:00 AM IST -> '30 1 * * *'
-    #   09:00 AM IST -> '30 3 * * *'
-    #   08:00 AM UTC -> '0 8 * * *'
-    #   Weekdays only at 08:00 AM IST -> '30 2 * * 1-5'
+    # Sundays automatically switch to Sunday Deep Read + Weekly Recap mode.
     - cron: '30 2 * * *'
 
   workflow_dispatch:
@@ -28,8 +24,19 @@ on:
           - hn
           - rss
           - github
+          - security
           - arxiv
           - releases
+      mode:
+        description: 'Briefing style (auto uses Sunday Deep Read + Weekly Recap on Sundays)'
+        required: false
+        type: choice
+        default: 'auto'
+        options:
+          - auto
+          - weekday
+          - sunday
+          - weekly
 
 permissions:
   contents: write
@@ -56,15 +63,18 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Install optional free audio TTS (edge-tts)
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          pip install --quiet --disable-pip-version-check edge-tts || echo "::warning::edge-tts install failed; continuing without audio brief"
+
       - name: Generate and deliver digest
         env:
-          # Built-in GitHub Actions context
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          # Workflow dispatch inputs passed safely via env
           DRY_RUN: ${{ inputs.dry_run || false }}
           ONLY_SECTION: ${{ inputs.only || 'all' }}
-          # Optional notification & summarizer secrets (missing ones are skipped)
+          DIGEST_MODE: ${{ inputs.mode || 'auto' }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -74,11 +84,19 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
-          args=(--config config.toml --only "$ONLY_SECTION")
+          args=(--config config.toml --only "$ONLY_SECTION" --mode "$DIGEST_MODE" --audio-out .cache/daily-brief.mp3)
           if [ "$DRY_RUN" = "true" ]; then
             args+=(--dry-run)
           fi
           python -m src.main "${args[@]}"
+
+      - name: Upload audio brief artifact
+        if: ${{ inputs.dry_run != true && hashFiles('.cache/daily-brief.mp3') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-audio-brief
+          path: .cache/daily-brief.mp3
+          retention-days: 7
 
       - name: Commit updated state and digest archive
         if: ${{ inputs.dry_run != true }}

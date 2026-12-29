@@ -96,6 +96,9 @@ def fetch_github_trending(
                 summary=desc,
                 meta=f"★ {stars:,} · {lang}",
                 published=str(repo.get("created_at") or ""),
+                tier="community",
+                state_bucket="github_trending",
+                state_key=full_name,
             )
         )
         if mark_seen:

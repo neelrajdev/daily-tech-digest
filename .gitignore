@@ -5,6 +5,10 @@ __pycache__/
 .venv/
 venv/
 
+# Generated audio & caches (uploaded to Discord/Artifacts, never committed)
+.cache/
+*.mp3
+
 # Local testing / secrets
 .env
 *.local.toml

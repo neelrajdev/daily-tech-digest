@@ -1,7 +1,8 @@
-"""Delivery backends: Job Summary, archive, GitHub Issues, Discord, Telegram, ntfy."""
+"""Delivery backends: Job Summary, archive, GitHub Issues, Discord (embeds + MP3), Telegram, ntfy."""
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 from urllib.parse import quote
@@ -9,10 +10,11 @@ from urllib.parse import quote
 from .config import DigestConfig
 from .formatter import (
     render_discord_chunks,
+    render_discord_embed_batches,
     render_ntfy_body,
     render_telegram_chunks,
 )
-from .http_client import http_get_json, http_post_bytes, http_post_json
+from .http_client import http_get_json, http_post_bytes, http_post_json, http_post_multipart
 from .models import DigestReport
 
 
@@ -82,19 +84,51 @@ def send_github_issue(markdown: str, report: DigestReport, cfg: DigestConfig) ->
     return None
 
 
-def send_discord(report: DigestReport, cfg: DigestConfig) -> bool:
+def send_discord(
+    report: DigestReport,
+    cfg: DigestConfig,
+    *,
+    audio_path: Path | None = None,
+) -> bool:
+    """Send rich Discord embeds (plus optional MP3 audio brief) to the single webhook."""
     webhook_url = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
     if not webhook_url:
         return False
-    chunks = render_discord_chunks(report, reading_wpm=cfg.general.reading_wpm)
-    for chunk in chunks:
-        http_post_json(
+
+    if cfg.delivery.discord_embeds:
+        batches = render_discord_embed_batches(report, reading_wpm=cfg.general.reading_wpm)
+        for embeds in batches:
+            http_post_json(
+                webhook_url,
+                {
+                    "embeds": embeds,
+                    "allowed_mentions": {"parse": []},
+                },
+                timeout=20,
+            )
+    else:
+        chunks = render_discord_chunks(report, reading_wpm=cfg.general.reading_wpm)
+        for chunk in chunks:
+            http_post_json(
+                webhook_url,
+                {
+                    "content": chunk,
+                    "allowed_mentions": {"parse": []},
+                },
+                timeout=20,
+            )
+
+    if cfg.delivery.discord_audio and audio_path is not None and audio_path.exists():
+        audio_bytes = audio_path.read_bytes()
+        payload = {
+            "content": f"🎧 **2-Min Audio Brief** — {report.title} ({report.date_label})",
+            "allowed_mentions": {"parse": []},
+        }
+        http_post_multipart(
             webhook_url,
-            {
-                "content": chunk,
-                "allowed_mentions": {"parse": []},
-            },
-            timeout=20,
+            fields={"payload_json": json.dumps(payload)},
+            files={"files[0]": (audio_path.name, audio_bytes, "audio/mpeg")},
+            timeout=40,
         )
     return True
 
@@ -158,6 +192,7 @@ def deliver_all(
     *,
     date_slug: str,
     root: Path,
+    audio_path: Path | None = None,
 ) -> dict[str, str]:
     """Run all enabled delivery channels independently so one failure doesn't block others."""
     results: dict[str, str] = {}
@@ -169,7 +204,7 @@ def deliver_all(
         except Exception as exc:
             results["job_summary"] = f"error: {exc}"
 
-    if report.total_items == 0:
+    if report.total_items == 0 and not report.weekly_recap:
         results["archive"] = "skipped (0 items)"
         results["external"] = "skipped (0 items)"
         return results
@@ -195,8 +230,12 @@ def deliver_all(
 
     if cfg.delivery.discord:
         try:
-            ok = send_discord(report, cfg)
-            results["discord"] = "sent" if ok else "skipped (missing DISCORD_WEBHOOK_URL)"
+            ok = send_discord(report, cfg, audio_path=audio_path)
+            if ok:
+                suffix = " + audio" if (cfg.delivery.discord_audio and audio_path and audio_path.exists()) else ""
+                results["discord"] = f"sent{suffix}"
+            else:
+                results["discord"] = "skipped (missing DISCORD_WEBHOOK_URL)"
         except Exception as exc:
             results["discord"] = f"error: {exc}"
 

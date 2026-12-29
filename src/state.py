@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-BUCKETS = ("hacker_news", "rss", "github_trending", "arxiv", "releases")
+BUCKETS = ("hacker_news", "rss", "github_trending", "security", "arxiv", "releases")
 
 
 @dataclass

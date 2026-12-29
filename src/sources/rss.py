@@ -1,4 +1,4 @@
-"""RSS 2.0 and Atom feed parser using stdlib ElementTree."""
+"""Tiered RSS 2.0 and Atom feed parser using stdlib ElementTree."""
 
 from __future__ import annotations
 
@@ -9,7 +9,14 @@ from ..config import RssConfig
 from ..http_client import http_get_bytes
 from ..models import DigestItem
 from ..state import SeenState
-from ..text_utils import clean_text, parse_datetime, truncate
+from ..text_utils import (
+    clean_text,
+    is_blocked_domain,
+    is_junk_summary,
+    matches_keywords,
+    parse_datetime,
+    truncate,
+)
 
 
 def _local_name(tag: str) -> str:
@@ -44,14 +51,13 @@ def _atom_link(entry: ET.Element) -> str:
     return fallback
 
 
-def parse_feed_xml(xml_bytes: bytes, feed_name: str) -> list[dict]:
+def parse_feed_xml(xml_bytes: bytes, feed_name: str, *, tier: str = "editorial") -> list[dict]:
     """Parse RSS 2.0 or Atom XML bytes into normalized article dictionaries."""
     root = ET.fromstring(xml_bytes)
     root_name = _local_name(root.tag)
     entries: list[dict] = []
 
     if root_name == "feed":
-        # Atom 1.0
         for entry in root:
             if _local_name(entry.tag) != "entry":
                 continue
@@ -59,20 +65,21 @@ def parse_feed_xml(xml_bytes: bytes, feed_name: str) -> list[dict]:
             url = _atom_link(entry)
             guid = _child_text(entry, "id") or url
             published_raw = _child_text(entry, "published", "updated")
-            summary = _child_text(entry, "summary", "content")
+            raw_summary = _child_text(entry, "summary", "content")
+            summary = "" if is_junk_summary(raw_summary) else truncate(raw_summary, 260, strip_html=True)
             if title and url:
                 entries.append(
                     {
                         "source": feed_name,
+                        "tier": tier,
                         "key": guid,
                         "title": title,
                         "url": url,
                         "published": parse_datetime(published_raw),
-                        "summary": truncate(summary, 180, strip_html=True),
+                        "summary": summary,
                     }
                 )
     else:
-        # RSS 2.0 / RSS 1.0
         for node in root.iter():
             if _local_name(node.tag) != "item":
                 continue
@@ -80,16 +87,18 @@ def parse_feed_xml(xml_bytes: bytes, feed_name: str) -> list[dict]:
             url = clean_text(_child_text(node, "link"))
             guid = _child_text(node, "guid") or url
             published_raw = _child_text(node, "pubdate", "date", "published", "updated")
-            summary = _child_text(node, "description", "encoded", "summary")
+            raw_summary = _child_text(node, "description", "encoded", "summary")
+            summary = "" if is_junk_summary(raw_summary) else truncate(raw_summary, 260, strip_html=True)
             if title and url:
                 entries.append(
                     {
                         "source": feed_name,
+                        "tier": tier,
                         "key": guid,
                         "title": title,
                         "url": url,
                         "published": parse_datetime(published_raw),
-                        "summary": truncate(summary, 180, strip_html=True),
+                        "summary": summary,
                     }
                 )
     return entries
@@ -101,8 +110,11 @@ def fetch_rss_feeds(
     *,
     now: datetime | None = None,
     mark_seen: bool = True,
+    official_only: bool = False,
+    blocked_domains: list[str] | None = None,
+    exclude_keywords: list[str] | None = None,
 ) -> tuple[list[DigestItem], list[str]]:
-    """Fetch recent unseen engineering blog posts across configured RSS/Atom feeds."""
+    """Fetch recent unseen news & engineering posts across configured RSS/Atom feeds."""
     if not cfg.enabled or cfg.max_items <= 0 or not cfg.feeds:
         return [], []
 
@@ -112,9 +124,11 @@ def fetch_rss_feeds(
     candidates: list[dict] = []
 
     for feed in cfg.feeds:
+        if official_only and feed.tier != "official":
+            continue
         try:
             raw = http_get_bytes(feed.url, timeout=15, retries=1)
-            parsed = parse_feed_xml(raw, feed.name)
+            parsed = parse_feed_xml(raw, feed.name, tier=feed.tier)
         except Exception as exc:
             warnings.append(f"RSS feed '{feed.name}' failed: {exc}")
             continue
@@ -124,6 +138,10 @@ def fetch_rss_feeds(
             key = entry["key"]
             if state.has("rss", key):
                 continue
+            if is_blocked_domain(entry["url"], blocked_domains or []):
+                continue
+            if exclude_keywords and not matches_keywords(entry["title"], exclude_keywords=exclude_keywords):
+                continue
             pub_dt = entry["published"]
             if pub_dt is not None and pub_dt < cutoff:
                 continue
@@ -132,9 +150,12 @@ def fetch_rss_feeds(
             if kept_for_feed >= cfg.max_per_feed:
                 break
 
-    # Sort newest first; entries without timestamps go after dated ones.
+    tier_rank = {"official": 2, "editorial": 1, "community": 0}
     candidates.sort(
-        key=lambda e: e["published"] or datetime.min.replace(tzinfo=timezone.utc),
+        key=lambda e: (
+            tier_rank.get(e["tier"], 0),
+            e["published"] or datetime.min.replace(tzinfo=timezone.utc),
+        ),
         reverse=True,
     )
 
@@ -150,6 +171,9 @@ def fetch_rss_feeds(
                 summary=entry["summary"],
                 meta=f"{entry['source']} · {date_str}",
                 published=pub_dt.isoformat() if pub_dt else "",
+                tier=entry["tier"],
+                state_bucket="rss",
+                state_key=entry["key"],
             )
         )
         if mark_seen:
