@@ -12,11 +12,16 @@
     "51097527": "2026-12-29T08:50:17.999428+00:00",
     "51109070": "2026-12-30T09:40:23.052961+00:00",
     "51109767": "2026-12-30T09:40:23.052961+00:00",
-    "51114459": "2026-12-30T09:40:23.052961+00:00"
+    "51114459": "2026-12-30T09:40:23.052961+00:00",
+    "51120843": "2026-12-31T09:41:36.153487+00:00",
+    "51120999": "2026-12-31T09:41:36.153487+00:00",
+    "51127216": "2026-12-31T09:41:36.153487+00:00",
+    "51129195": "2026-12-31T09:41:36.153487+00:00"
   },
   "rss": {
     "https://arstechnica.com/security/2026/12/2026-was-the-year-that-ai-changed-security-forever/": "2026-12-29T09:05:37.338497+00:00",
     "https://blog.python.org/2026/12/spe-refresh/": "2026-12-29T09:05:37.338497+00:00",
+    "https://github.blog/coding-agents-automation-and-git-under-the-hood-top-blog-posts-of-2026": "2026-12-31T09:41:36.153487+00:00",
     "https://github.blog/niels-provos-on-bcrypt-honeypots-ai-agents-and-imagining-how-things-go-wrong": "2026-12-30T09:40:23.052961+00:00",
     "https://github.blog/re-architecting-githubs-dns-building-a-simpler-more-resilient-stack": "2026-12-29T08:50:17.999428+00:00",
     "https://lobste.rs/s/ispedv": "2026-12-29T08:50:17.999428+00:00",
@@ -25,17 +30,25 @@
     "https://www.bleepingcomputer.com/news/security/coinbase-says-december-crypto-theft-didnt-affect-customers/": "2026-12-30T09:40:23.052961+00:00",
     "https://www.bleepingcomputer.com/news/security/japan-suspends-some-online-services-after-my-number-portal-breach/": "2026-12-29T09:05:37.338497+00:00",
     "https://www.bleepingcomputer.com/news/security/new-bunkerbuster-linux-kernel-flaw-lets-attackers-bypass-firewalls/": "2026-12-30T09:40:23.052961+00:00",
+    "https://www.bleepingcomputer.com/news/security/princess-cruises-phishing-emails-use-real-customer-booking-data/": "2026-12-31T09:41:36.153487+00:00",
+    "https://www.bleepingcomputer.com/news/security/vim-flaw-lets-a-crafted-text-file-run-commands-when-opened/": "2026-12-31T09:41:36.153487+00:00",
+    "https://www.infoq.com/articles/performance-testing-platform-self-service/?utm_campaign=infoq_content&utm_source=infoq&utm_medium=feed&utm_term=global": "2026-12-31T09:41:36.153487+00:00",
     "https://www.infoq.com/articles/swift-concurrency-stale-results-cancellation-races/?utm_campaign=infoq_content&utm_source=infoq&utm_medium=feed&utm_term=global": "2026-12-30T09:40:23.052961+00:00",
     "https://www.infoq.com/news/2026/12/java-news-roundup-dec21-2026/?utm_campaign=infoq_content&utm_source=infoq&utm_medium=feed&utm_term=global": "2026-12-29T09:05:37.338497+00:00",
     "https://www.infoq.com/news/2026/12/lightpanda-1-zig-browser/?utm_campaign=infoq_content&utm_source=infoq&utm_medium=feed&utm_term=global": "2026-12-29T09:05:37.338497+00:00",
+    "https://www.infoq.com/news/2026/12/mooncrack-credential-stealing/?utm_campaign=infoq_content&utm_source=infoq&utm_medium=feed&utm_term=global": "2026-12-31T09:41:36.153487+00:00",
     "https://www.infoq.com/news/2026/12/parcel-3-alpha-rust/?utm_campaign=infoq_content&utm_source=infoq&utm_medium=feed&utm_term=global": "2026-12-30T09:40:23.052961+00:00",
     "https://www.theregister.com/a/5312374": "2026-12-30T09:40:23.052961+00:00",
+    "https://www.theregister.com/a/5316442": "2026-12-31T09:41:36.153487+00:00",
     "https://www.theregister.com/a/5318502": "2026-12-29T09:05:37.338497+00:00",
     "https://www.theregister.com/a/5318535": "2026-12-29T09:05:37.338497+00:00",
-    "https://www.theregister.com/a/5318581": "2026-12-30T09:40:23.052961+00:00"
+    "https://www.theregister.com/a/5318581": "2026-12-30T09:40:23.052961+00:00",
+    "https://www.theregister.com/a/5318643": "2026-12-31T09:41:36.153487+00:00"
   },
   "github_trending": {
     "AliSharjeell/BUADive": "2026-12-30T09:40:23.052961+00:00",
+    "DeadInternetStudios/wet-pixels": "2026-12-31T09:41:36.153487+00:00",
+    "EddizEge/nobody": "2026-12-31T09:41:36.153487+00:00",
     "Symbolia-Assurance/hybrid-cls-v2": "2026-12-29T09:05:37.338497+00:00",
     "adaptyteam/paywall-expert": "2026-12-29T08:50:17.999428+00:00",
     "andrew-babo/gflow4ai": "2026-12-30T09:40:23.052961+00:00",
@@ -44,12 +57,16 @@
     "fursonek/smooth": "2026-12-29T08:50:17.999428+00:00",
     "imetn/homelab-os": "2026-12-29T09:05:37.338497+00:00",
     "khang99kl/ai-pentest": "2026-12-29T09:05:37.338497+00:00",
-    "yetone/alma": "2026-12-29T08:50:17.999428+00:00"
+    "yetone/alma": "2026-12-29T08:50:17.999428+00:00",
+    "zhinea/tinydroid": "2026-12-31T09:41:36.153487+00:00"
   },
   "security": {
     "CVE-2020-15175": "2026-12-30T09:40:23.052961+00:00",
     "CVE-2022-26771": "2026-12-29T09:05:37.338497+00:00",
     "CVE-2022-32793": "2026-12-29T09:05:37.338497+00:00",
+    "CVE-2026-107105": "2026-12-31T09:41:36.153487+00:00",
+    "CVE-2026-13403": "2026-12-31T09:41:36.153487+00:00",
+    "CVE-2026-149566": "2026-12-31T09:41:36.153487+00:00",
     "CVE-2026-155117": "2026-12-29T09:05:37.338497+00:00",
     "CVE-2026-161211": "2026-12-30T09:40:23.052961+00:00",
     "CVE-2026-52728": "2026-12-30T09:40:23.052961+00:00"
@@ -63,7 +80,10 @@
     "2612.45210": "2026-12-29T09:05:37.338497+00:00",
     "2612.46914": "2026-12-30T09:40:23.052961+00:00",
     "2612.47105": "2026-12-30T09:40:23.052961+00:00",
-    "2612.47121": "2026-12-30T09:40:23.052961+00:00"
+    "2612.47121": "2026-12-30T09:40:23.052961+00:00",
+    "2612.48936": "2026-12-31T09:41:36.153487+00:00",
+    "2612.49047": "2026-12-31T09:41:36.153487+00:00",
+    "2612.49102": "2026-12-31T09:41:36.153487+00:00"
   },
   "releases": {
     "rust-lang/rust@1.101.0": "2026-12-29T08:50:17.999428+00:00"
